@@ -1,0 +1,28 @@
+# Especificação XcodeGen equivalente ao VideoLivre.xcodeproj incluído.
+# O projeto já vem pronto; este arquivo só serve se um dia quiserem
+# regenerar o .xcodeproj com `xcodegen generate` num Mac.
+name: VideoLivre
+options:
+  bundleIdPrefix: com.manuelbrasil
+  deploymentTarget:
+    iOS: "15.0"
+targets:
+  VideoLivre:
+    type: application
+    platform: iOS
+    sources:
+      - path: VideoLivre
+        excludes:
+          - Info.plist
+    info:
+      path: VideoLivre/Info.plist
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.manuelbrasil.videolivre
+        MARKETING_VERSION: "1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        SWIFT_VERSION: "5.0"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        GENERATE_INFOPLIST_FILE: "NO"
+        CODE_SIGN_STYLE: Automatic
