@@ -14,7 +14,7 @@ permissions:
 
 jobs:
   build-ipa:
-    runs-on: macos-latest
+    runs-on: macos-15
     steps:
       - name: Baixar o código
         uses: actions/checkout@v4
