@@ -1,0 +1,68 @@
+# Compila o Vídeo Livre iOS num Mac da nuvem (GitHub Actions) e gera
+# um .ipa SEM assinatura. Esse .ipa não instala direto: ele precisa ser
+# assinado com o Apple ID gratuito do Manuel (SideStore/iloader) — ver
+# README.md. Nenhum certificado nem senha entra neste workflow.
+name: Compilar IPA sem assinatura
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  build-ipa:
+    runs-on: macos-latest
+    steps:
+      - name: Baixar o código
+        uses: actions/checkout@v4
+
+      - name: Restaurar o ícone (guardado em base64 no repo)
+        run: |
+          base64 -D -i VideoLivre/Assets.xcassets/AppIcon.appiconset/icon-1024.png.b64 \
+            -o VideoLivre/Assets.xcassets/AppIcon.appiconset/icon-1024.png
+          ls -lh VideoLivre/Assets.xcassets/AppIcon.appiconset/icon-1024.png
+
+      - name: Verificar o script bloqueador já montado
+        # Lição da v1.9: testar o script exatamente como o telefone o
+        # recebe (CSS escapado), com sintaxe e execução simulada.
+        run: node scripts/verificar-script.js
+
+      - name: Compilar sem assinatura
+        run: |
+          xcodebuild \
+            -project VideoLivre.xcodeproj \
+            -scheme VideoLivre \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            build
+
+      - name: Empacotar o .ipa sem assinatura
+        run: |
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/VideoLivre.app Payload/
+          zip -r VideoLivre-unsigned.ipa Payload
+          ls -lh VideoLivre-unsigned.ipa
+
+      - name: Publicar o .ipa como artefato
+        uses: actions/upload-artifact@v4
+        with:
+          name: VideoLivre-unsigned-ipa
+          path: VideoLivre-unsigned.ipa
+
+      - name: Publicar o .ipa como release (download direto)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view ios-v1.0 >/dev/null 2>&1; then
+            gh release upload ios-v1.0 VideoLivre-unsigned.ipa --clobber
+          else
+            gh release create ios-v1.0 VideoLivre-unsigned.ipa \
+              --title "Vídeo Livre iOS v1.0 (sem assinatura)" \
+              --notes "IPA sem assinatura, base Android v1.9. Não instala direto: assinar com Apple ID gratuito via SideStore/iloader (ver README). Caduca em 7 dias sem renovação."
+          fi
